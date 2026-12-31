@@ -27,4 +27,25 @@ public class DeviceSimulator {
                 System.currentTimeMillis()
         );
     }
+    public void startDevice(
+            String deviceId,
+            DeviceType type,
+            com.gridweaver.model.ReadingSink sink
+    ) {
+        Thread.startVirtualThread(() -> {
+            while (!Thread.currentThread().isInterrupted()) {
+
+                DeviceReading reading = generateReading(deviceId, type);
+
+                sink.accept(reading);
+
+                try {
+                    Thread.sleep(1000);
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                    break;
+                }
+            }
+        });
+    }
 }
