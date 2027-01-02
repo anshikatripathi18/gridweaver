@@ -1,7 +1,9 @@
+
 package com.gridweaver.simulator;
 
 import com.gridweaver.model.DeviceReading;
 import com.gridweaver.model.DeviceType;
+import com.gridweaver.model.ReadingSink;
 
 import java.util.Random;
 
@@ -17,7 +19,7 @@ public class DeviceSimulator {
             case SOLAR -> value = random.nextDouble(0, 10);
             case BATTERY -> value = random.nextDouble(0, 100);
             case METER -> value = random.nextDouble(0, 15);
-            default -> value = 0;
+            default -> throw new IllegalArgumentException("Invalid device type");
         }
 
         return new DeviceReading(
@@ -27,12 +29,22 @@ public class DeviceSimulator {
                 System.currentTimeMillis()
         );
     }
+
     public void startDevice(
             String deviceId,
             DeviceType type,
-            com.gridweaver.model.ReadingSink sink
+            ReadingSink sink,
+            long intervalMillis
     ) {
+
+        if (intervalMillis <= 0) {
+            throw new IllegalArgumentException(
+                    "Interval must be greater than zero"
+            );
+        }
+
         Thread.startVirtualThread(() -> {
+
             while (!Thread.currentThread().isInterrupted()) {
 
                 DeviceReading reading = generateReading(deviceId, type);
@@ -40,7 +52,7 @@ public class DeviceSimulator {
                 sink.accept(reading);
 
                 try {
-                    Thread.sleep(1000);
+                    Thread.sleep(intervalMillis);
                 } catch (InterruptedException e) {
                     Thread.currentThread().interrupt();
                     break;
